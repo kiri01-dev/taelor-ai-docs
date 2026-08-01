@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taelor AI — Documents</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',-apple-system,BlinkMacSystemFont,sans-serif;background:#F8F9FB;color:#1a1a2e;line-height:1.6;min-height:100vh;display:flex;flex-direction:column;}
+
+.header{background:linear-gradient(135deg,#0f1b35 0%,#1a2f5a 100%);padding:56px 48px 48px;border-bottom:3px solid #2563EB;}
+.header-inner{max-width:900px;margin:0 auto;}
+.header .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#93C5FD;font-weight:700;margin-bottom:12px;}
+.header h1{font-size:34px;font-weight:800;color:#fff;letter-spacing:-0.5px;}
+.header p{font-size:15px;color:#94A3B8;margin-top:10px;max-width:600px;}
+
+main{flex:1;max-width:900px;margin:0 auto;padding:48px;width:100%;}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:24px;}
+
+.doc-card{background:#fff;border-radius:14px;border:1px solid #E2E8F0;padding:28px;text-decoration:none;color:inherit;display:block;transition:transform 0.15s ease, box-shadow 0.15s ease;box-shadow:0 1px 3px rgba(0,0,0,0.04);}
+.doc-card:hover{transform:translateY(-3px);box-shadow:0 12px 28px rgba(15,27,53,0.12);border-color:#2563EB;}
+
+.doc-tag{display:inline-block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.5px;padding:5px 12px;border-radius:20px;margin-bottom:16px;}
+.tag-pipeline{background:#DBEAFE;color:#1D4ED8;}
+.tag-strategy{background:#EDE9FE;color:#5B21B6;}
+
+.doc-card h2{font-size:20px;font-weight:800;color:#0f1b35;margin-bottom:10px;}
+.doc-card p{font-size:14px;color:#6B7280;}
+
+.doc-card .go{margin-top:20px;font-size:13px;font-weight:700;color:#2563EB;display:flex;align-items:center;gap:6px;}
+
+footer{padding:28px 48px;text-align:center;font-size:12px;color:#9CA3AF;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div class="eyebrow">Taelor AI</div>
+    <h1>Brand &amp; Data Strategy Documents</h1>
+    <p>Working documents covering the brand report pipeline and the data product strategy.</p>
+  </div>
+</div>
+
+<main>
+  <div class="card-grid">
+    <a class="doc-card" href="pipeline-plan.html">
+      <span class="doc-tag tag-pipeline">Pipeline</span>
+      <h2>Brand Report Pipeline Plan</h2>
+      <p>Implementation plan for the Taelor brand report pipeline.</p>
+      <div class="go">View document →</div>
+    </a>
+
+    <a class="doc-card" href="strategy.html">
+      <span class="doc-tag tag-strategy">Strategy</span>
+      <h2>Data Product Strategy</h2>
+      <p>Taelor AI's data product strategy across proposed offerings.</p>
+      <div class="go">View document →</div>
+    </a>
+  </div>
+</main>
+
+<footer>Taelor AI</footer>
+
+</body>
+</html>

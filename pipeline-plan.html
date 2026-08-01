@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taelor Brand Report Pipeline</title>
+<style>
+/* -- Variables -- */
+:root {
+  --bg:#F8F9FB; --bg-alt:#ffffff; --bg-dark:#0f1b35;
+  --border:#e2e8f0; --border-strong:#cbd5e1;
+  --text:#0f172a; --text-muted:#64748b; --text-light:#94a3b8;
+  --blue:#2563EB; --blue-bg:#EFF6FF;
+  --purple:#7c3aed; --purple-bg:#ede9fe; --purple-light:#a78bfa;
+  --green:#16a34a; --green-bg:#dcfce7;
+  --amber:#d97706; --amber-bg:#fef3c7;
+  --red:#dc2626; --red-bg:#fee2e2;
+  --slate:#475569;
+  --sidebar-w:268px;
+  --topbar-h:60px;
+  --radius:8px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.05);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;font-size:16px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);color:var(--text);line-height:1.65;padding-top:var(--topbar-h)}
+
+/* -- Top bar -- */
+#topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar-h);
+  background:linear-gradient(135deg,#0f1b35 0%,#1a2f5a 100%);
+  border-bottom:3px solid #2563EB;z-index:200;
+  display:flex;align-items:center;padding:0 24px;gap:16px}
+.topbar-title{font-size:14px;font-weight:600;color:#fff;flex:1}
+.topbar-badge{font-size:11px;font-weight:600;padding:5px 13px;border-radius:20px;
+  background:rgba(37,99,235,.2);color:#93C5FD;
+  border:1px solid rgba(37,99,235,.5);white-space:nowrap}
+.topbar-title{letter-spacing:-.2px}
+
+/* -- Layout -- */
+#layout{display:flex;min-height:calc(100vh - var(--topbar-h))}
+
+/* -- Sidebar -- */
+#sidebar{width:var(--sidebar-w);flex-shrink:0;
+  position:sticky;top:var(--topbar-h);height:calc(100vh - var(--topbar-h));
+  overflow-y:auto;background:#fff;
+  border-right:1px solid var(--border);padding:22px 0}
+.nav-label{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--text-light);padding:8px 20px 4px}
+.nav-link{display:block;padding:6px 20px;font-size:13px;color:var(--text-muted);
+  text-decoration:none;border-left:2px solid transparent;transition:all .15s;line-height:1.4}
+.nav-link:hover{color:var(--blue);background:var(--blue-bg);border-left-color:var(--blue)}
+.nav-sub{padding-left:32px;font-size:12px}
+
+/* -- Main -- */
+#main{flex:1;min-width:0;padding:36px 48px 80px;max-width:960px}
+#main>h1{color:#0f1b35}
+#main h2{color:#0f1b35;border-bottom:2px solid #E2E8F0}
+#main h3{color:#1a2f5a}
+#main h1{font-size:28px;font-weight:800;color:var(--text);margin:0 0 8px;line-height:1.25}
+#main h2{font-size:21px;font-weight:700;color:var(--text);margin:40px 0 16px;
+  padding-bottom:9px;border-bottom:2px solid var(--border);scroll-margin-top:72px}
+#main h3{font-size:16.5px;font-weight:700;color:var(--text);margin:26px 0 12px;scroll-margin-top:72px}
+#main h4{font-size:14.5px;font-weight:700;color:#fff;background:#1a2f5a;
+  margin:26px 0 12px;padding:7px 12px;border-radius:6px;scroll-margin-top:72px}
+#main ul,#main ol{margin:0 0 14px 22px;color:var(--slate)}
+#main li{margin-bottom:6px;line-height:1.6}
+#main li>ul,#main li>ol{margin-top:6px}
+#main p{margin-bottom:12px;color:var(--slate)}
+#main p:last-child{margin-bottom:0}
+#main strong{color:var(--text)}
+#main hr{border:none;border-top:1px solid var(--border);margin:28px 0}
+#main code{font-family:'SF Mono',Menlo,Monaco,monospace;font-size:12.5px;
+  background:#EFF6FF;padding:1px 5px;border-radius:3px;color:#1d4ed8}
+#main pre{background:#0f1b35;color:#CBD5E1;padding:18px 20px;border-radius:12px;font-size:12.5px;line-height:1.5;
+  overflow-x:auto;margin-bottom:16px}
+#main pre code{background:none;color:inherit;padding:0}
+
+/* -- Tables -- */
+.table-wrap{overflow-x:auto;margin:6px 0 22px;border-radius:12px;background:#fff;
+  border:1px solid var(--border);box-shadow:0 4px 20px rgba(0,0,0,.06)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:#0f1b35;color:#CBD5E1;font-weight:600;font-size:12px;
+  letter-spacing:.04em;text-transform:uppercase;padding:10px 14px;text-align:left;white-space:nowrap}
+td{padding:10px 14px;border-bottom:1px solid var(--border);color:var(--slate);
+  vertical-align:top;line-height:1.5}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#F8F9FB}
+td code{background:#f1f5f9;padding:1px 5px;border-radius:3px;color:var(--blue)}
+
+/* -- Callouts (used for surfaced HTML comments) -- */
+.callout{border-radius:var(--radius);padding:14px 18px;margin-bottom:16px;
+  border-left:4px solid;font-size:13.5px;line-height:1.6}
+.callout-title{font-weight:700;font-size:12px;letter-spacing:.05em;
+  text-transform:uppercase;margin-bottom:6px}
+.callout p{margin-bottom:6px}.callout p:last-child{margin-bottom:0}
+.callout-blue{background:var(--blue-bg);border-color:var(--blue)}
+.callout-blue .callout-title{color:var(--blue)}.callout-blue p{color:#1e40af}
+.callout-amber{background:var(--amber-bg);border-color:var(--amber)}
+.callout-amber .callout-title{color:var(--amber)}.callout-amber p{color:#92400e}
+.callout-green{background:var(--green-bg);border-color:var(--green)}
+.callout-green .callout-title{color:var(--green)}.callout-green p{color:#14532d}
+.callout-red{background:var(--red-bg);border-color:var(--red)}
+.callout-red .callout-title{color:var(--red)}.callout-red p{color:#7f1d1d}
+.callout-purple{background:var(--purple-bg);border-color:var(--purple)}
+.callout-purple .callout-title{color:var(--purple)}.callout-purple p{color:#5b21b6}
+
+/* -- Split blockquotes (each source quote becomes its own box) -- */
+.cocallout{border-radius:var(--radius);padding:13px 16px;margin:0 0 16px;
+  font-size:13.5px;line-height:1.6;border-left:4px solid}
+.cocallout p{margin-bottom:6px}.cocallout p:last-child{margin-bottom:0}
+.cocallout-note{background:linear-gradient(135deg,#F0FDF4 0%,#EFF6FF 100%);
+  border-color:#2563EB;color:#1e3a5f;font-size:14.5px;padding:16px 20px}
+
+@media(max-width:768px){
+  #sidebar{display:none}
+  #main{padding:24px 20px 60px}
+}
+</style>
+</head>
+<body>
+<div id="topbar">
+  <span class="topbar-title">Taelor · Brand Report Pipeline — Phased Plan</span>
+  <span class="topbar-badge">Berkeley Skydeck Advisory</span>
+  <span class="topbar-badge">August 2026</span>
+</div>
+<div id="layout">
+<nav id="sidebar"><div class="nav-label">Contents</div>
+<a class="nav-link" href="#1-executive-summary">1. Executive summary</a>
+<a class="nav-link" href="#2-diagnosis-what-the-mason-cruz-report-reveals">2. Diagnosis: what the Mason Cruz report reveals</a>
+<a class="nav-link nav-sub" href="#what-this-tells-us-about-the-architecture">What this tells us about the architecture</a>
+<a class="nav-link" href="#3-design-principles">3. Design principles</a>
+<a class="nav-link" href="#4-target-architecture">4. Target architecture</a>
+<a class="nav-link" href="#5-the-v1-report-specification">5. The V1 report specification</a>
+<a class="nav-link nav-sub" href="#three-window-metric-contract">Three-window metric contract</a>
+<a class="nav-link nav-sub" href="#n-gates">N-gates</a>
+<a class="nav-link nav-sub" href="#evidence-tiers">Evidence tiers</a>
+<a class="nav-link nav-sub" href="#recommendation-decision-table-block-8">Recommendation decision table (block 8)</a>
+<a class="nav-link" href="#6-governance-mechanics">6. Governance mechanics</a>
+<a class="nav-link nav-sub" href="#61-metric-dictionary">6.1 Metric dictionary</a>
+<a class="nav-link nav-sub" href="#62-taxonomy">6.2 Taxonomy</a>
+<a class="nav-link nav-sub" href="#63-reconciliation-tests">6.3 Reconciliation tests</a>
+<a class="nav-link nav-sub" href="#64-reproducibility">6.4 Reproducibility</a>
+<a class="nav-link nav-sub" href="#65-qa-gate">6.5 QA gate</a>
+<a class="nav-link" href="#7-the-llm-boundary">7. The LLM boundary</a>
+<a class="nav-link" href="#8-segmentation-rules-vs-ml">8. Segmentation: rules vs. ML</a>
+<a class="nav-link nav-sub" href="#pros-and-cons">Pros and cons</a>
+<a class="nav-link nav-sub" href="#governance">Governance</a>
+<a class="nav-link" href="#9-phased-build-plan">9. Phased build plan</a>
+<a class="nav-link nav-sub" href="#phase-0-freeze-2-weeks">Phase 0 · Freeze (2 weeks)</a>
+<a class="nav-link nav-sub" href="#phase-1-certified-mart-5-weeks">Phase 1 · Certified mart (5 weeks)</a>
+<a class="nav-link nav-sub" href="#phase-2-deterministic-renderer-4-weeks">Phase 2 · Deterministic renderer (4 weeks)</a>
+<a class="nav-link nav-sub" href="#phase-3-narration-layer-3-weeks">Phase 3 · Narration layer (3 weeks)</a>
+<a class="nav-link nav-sub" href="#phase-4-segmentation-4-weeks">Phase 4 · Segmentation (4 weeks)</a>
+<a class="nav-link nav-sub" href="#phase-5-operate-and-commercialize-ongoing">Phase 5 · Operate and commercialize (ongoing)</a>
+<a class="nav-link" href="#10-effort-resourcing-and-running-cost">10. Effort, resourcing and running cost</a>
+<a class="nav-link" href="#11-commercial-packaging">11. Commercial packaging</a>
+<a class="nav-link" href="#12-explicitly-deferred">12. Explicitly deferred</a>
+<a class="nav-link" href="#13-risks">13. Risks</a>
+<a class="nav-link" href="#14-the-one-line-version">14. The one-line version</a>
+</nav>
+<main id="main">
+<h1 id="taelor-brand-report-pipeline">Taelor Brand Report Pipeline</h1>
+<p><strong>A phased plan to turn the AI-generated brand report into a governed, standardized, repeatable product Taelor can sell.</strong></p>
+<p>Prepared for Anya Cheng (CEO) &amp; the Taelor data team · Berkeley Skydeck advisory · August 2026</p>
+<hr/>
+<h2 id="1-executive-summary">1. Executive summary</h2>
+<p>Taelor has proven the concept. The Mason Cruz vendor report is a genuinely good piece of retail analysis — the insight structure, the benchmark framing, and the careful epistemic language ("this suggests an inference — not an external market fact") are better than most paid research products in menswear.</p>
+<p>The problem is not the ideas. <strong>The problem is that an LLM running directly over the raw data computes its own aggregates at generation time, on multiple passes, with no shared definition of anything.</strong> That produces a report which cannot be reproduced, cannot be compared across brands, and — as shown in Section 2 — does not internally reconcile.</p>
+<p>The fix is not more AI. It is to <strong>move every number out of the LLM and into a certified data layer, and leave the LLM only the job of writing sentences.</strong></p>
+<p>The core design decision, in one line:</p>
+<div class="cocallout cocallout-note"><p><strong>The pipeline computes. The template renders. The LLM narrates, and is forbidden from typing a digit.</strong></p></div>
+<p>This plan builds that in five build phases plus ongoing operation — roughly five months of one data scientist's time — and deliberately ships a <em>good</em> report before attempting a <em>great</em> one. V1 adds <strong>no new insight types</strong> — it reproduces exactly what Mason Cruz already contains, correctly and identically, every month, for every brand.</p>
+<p><strong>Headline shape of the plan:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>What ships</th>
+<th>Duration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 · Freeze</td>
+<td>Metric dictionary, taxonomy vocabulary, report slate spec</td>
+<td>2 weeks</td>
+</tr>
+<tr>
+<td>1 · Certified mart</td>
+<td>dbt models + reconciliation tests; Mason Cruz reproduced defect-free</td>
+<td>5 weeks</td>
+</tr>
+<tr>
+<td>2 · Deterministic renderer</td>
+<td>Full report with tables, no prose — shippable on its own</td>
+<td>4 weeks</td>
+</tr>
+<tr>
+<td>3 · Narration layer</td>
+<td>LLM prose under a no-numerals validator</td>
+<td>3 weeks</td>
+</tr>
+<tr>
+<td>4 · Segmentation</td>
+<td>Rules-based segments, backfilled into the report</td>
+<td>4 weeks</td>
+</tr>
+<tr>
+<td>5 · Operate</td>
+<td>Monthly run, QA sign-off, commercial launch</td>
+<td>ongoing</td>
+</tr>
+</tbody>
+</table></div>
+<hr/>
+<h2 id="2-diagnosis-what-the-mason-cruz-report-reveals">2. Diagnosis: what the Mason Cruz report reveals</h2>
+<p>Every figure in the July 2026 Mason Cruz report was reconciled against every other figure in the same document. It does not close. This is not a criticism of the work — it is the predictable, structural consequence of ungoverned generation, and it is exactly what the pipeline must make impossible.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Defect</th>
+<th>Evidence from the report</th>
+<th>Confidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Same metric, two values, same document</strong></td>
+<td>Hoodie = <strong>210 rentals / 27 sold / 12.9%</strong> in the Product Attribute and Benchmark tables, but <strong>55 / 8 / 14.5%</strong> in Performance by Category. Sweatshirts = <strong>185 / 13 / 7%</strong> vs <strong>340 / 32 / 9.4%</strong>. Hoodie + Sweatshirt totals are <em>identical</em> across both views (395 rentals, 40 sold) — so this is a subcategory <strong>mapping</strong> disagreement, not a data error. The Indigo Soft Hoodie alone has 125 rentals, which proves the "55" is wrong.</td>
+<td>High</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>Narrative contradicts its own tables</strong></td>
+<td>Shorts: prose says "23 purchases from 177 rentals, 13% … <strong>+2.7 points</strong>"; the table says 178 rentals, 12.9%, <strong>+2.6 pts</strong>. Casual Button Ups: 830 (prose) vs 831 (table). Performance fabric: 9.5% (prose) vs 9.4% (table). Persona purchase-history rates: Confidence Builder 71.6% vs 70.8%; Modern Minimalist 62.3% vs 63.2%; Style Explorer 60.8% vs 61.1%. Six independent mismatches.</td>
+<td>High</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>Header contradicts body</strong></td>
+<td>KPI band: <strong>2,033</strong> lifetime rentals. Executive summary: <strong>2,031</strong>. 2,033 is correct — the colour, fabric and season tables each sum to it exactly.</td>
+<td>High</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>Population totals do not close</strong></td>
+<td>"1,244 rental customers" is stated, but the persona table sums to <strong>1,251</strong> and the age distribution sums to <strong>1,217</strong> — three different denominators for one population in one appendix. Purchased customers: 231 stated, age distribution sums to 220.</td>
+<td>High</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>Structurally impossible values shipped to a partner</strong></td>
+<td>The Purchased Customer Persona table shows Style Explorer with <strong>63 customers and 80 buyers</strong>. Every row has buyers &gt; customers. The buyer column (80 / 68 / 67 / 63) is identical to the <em>rental</em> persona table's buyer column — a join or render bug that copied one table's column into another.</td>
+<td>High</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>Undefined metric published</strong></td>
+<td>"Buy rate" (11.6%, 13.5%, 19% …) reconciles to no visible numerator/denominator pair. Persona "purchases" sum to 278 while brand units sold = 142 — two different purchase universes in one appendix, separated only by a footnote.</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>Dimensions silently partial</strong></td>
+<td>The Fit table reports only "Regular" — 1,845 of 2,033 rentals (91%). The other 188 are untagged and simply vanish, with no coverage note. The attribute subcategory table omits Shacket, Jackets and Casual Pants entirely (it sums to 1,849, not 2,033).</td>
+<td>High</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Thin evidence stated as fact</strong></td>
+<td>Casual Pants: "<strong>0% vs 9.1%, −9.1 pts</strong>" — computed on <strong>10 rentals</strong>. Jackets: "−5.9 pts" on 25 rentals and 1 sale. Both appear in the headline Assortment table with no caveat, alongside subcategories with 800+ rentals.</td>
+<td>High</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Segments are a fixed template, not a model</strong></td>
+<td>Six personas are listed; "Event-Ready Customer" and "Value Optimizer" return 0 customers and 0% in <em>both</em> tables. A governed segmentation would not emit an empty segment — this is a hard-coded list being populated per run.</td>
+<td>High</td>
+</tr>
+<tr>
+<td>10</td>
+<td><strong>Benchmarks work, and are the product</strong></td>
+<td>The anonymised peer cohorts ("Top 5 sellers: 11.5% · fabric: Knit 3/5 · colour: Blue 3/5") are the single most commercially valuable element in the report and the only thing a brand cannot obtain elsewhere. Per direction, no cohort-size minimums or legal gating are applied in this plan.</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="what-this-tells-us-about-the-architecture">What this tells us about the architecture</h3>
+<p>Defects 1–7 all have a single root cause: <strong>there is no shared definition layer.</strong> Two code paths independently decide what a "Hoodie" is. Two passes independently count rentals. Prose and tables are generated from separate reads of the same underlying rows.</p>
+<p>That means the fix is architectural, not prompt-level. No amount of instruction-tuning makes an LLM reliably agree with itself across nine tables and 3,000 words of prose.</p>
+<hr/>
+<h2 id="3-design-principles">3. Design principles</h2>
+<p>Five rules that everything below follows.</p>
+<ol>
+<li><strong>One number, one place.</strong> Every published figure is computed exactly once, in the certified mart, and rendered from a single payload object into both prose and tables. Disagreement becomes mechanically impossible rather than caught by review.</li>
+<li><strong>The LLM never does arithmetic.</strong> It receives pre-computed values and writes sentences around them. It is not permitted to type a digit.</li>
+<li><strong>Standardize the skeleton, not the story.</strong> Every brand gets the same blocks in the same order with the same definitions. That is what makes the report a product rather than a bespoke deliverable.</li>
+<li><strong>Suppress rather than assert.</strong> Where evidence is thin, print an explicit "insufficient volume" note. Never publish a −9.1 point delta computed on 10 rentals.</li>
+<li><strong>Ship good, then great.</strong> V1 adds no new analysis. It makes the existing analysis trustworthy and repeatable. Ranking, novelty detection, fit intelligence and the portal are all strict additions to a stable base.</li>
+</ol>
+<hr/>
+<h2 id="4-target-architecture">4. Target architecture</h2>
+<p>Five layers, minimal infrastructure — the existing operational database plus dbt-core, Python and git. No new vendors, no orchestrator, no BI licence. One person can own the whole thing.</p>
+<pre><code>  Operational DB (existing)
+        │
+        ▼
+  ┌──────────────────────────────────────────────┐
+  │ L1 · STAGING (dbt)                           │
+  │ stg_rental · stg_sale · stg_feedback ·       │
+  │ stg_style · stg_customer                     │
+  └──────────────────────────────────────────────┘
+        │
+        ▼
+  ┌──────────────────────────────────────────────┐
+  │ L2 · CONFORMED CORE (dbt)                    │
+  │ dim_style (taxonomy_version)                 │
+  │ dim_customer_segment (SCD-2)                 │
+  │ fct_rental · fct_sale · fct_feedback         │
+  │ ── enforced by reconciliation tests ──       │
+  └──────────────────────────────────────────────┘
+        │
+        ▼
+  ┌──────────────────────────────────────────────┐
+  │ L3 · CERTIFIED MARTS (dbt)                   │
+  │ mart_brand_style_period                      │
+  │ mart_brand_subcategory_period                │
+  │ mart_brand_attribute_period                  │
+  │ mart_taelor_benchmark_period                 │
+  │ mart_brand_customer_profile                  │
+  └──────────────────────────────────────────────┘
+        │
+        ▼
+  ┌──────────────────────────────────────────────┐
+  │ L4 · PAYLOAD BUILDER (Python)                │
+  │ N-gates · coverage flags · evidence tiers ·  │
+  │ recommendation decision table                │
+  │ → one signed JSON per brand per period       │
+  └──────────────────────────────────────────────┘
+        │
+        ├──────────────► L5a · RENDERER (Jinja → HTML → PDF)
+        │
+        └──────────────► L5b · NARRATOR (LLM, tokens only)
+                                  │
+                                  ▼
+                         VALIDATOR (hard fail on any digit)
+</code></pre>
+<p>The <strong>payload</strong> is the contract. It is simultaneously what the tables render from, what the LLM narrates from, and what the audit trail stores. Because there is only one object, prose and tables cannot diverge.</p>
+<hr/>
+<h2 id="5-the-v1-report-specification">5. The V1 report specification</h2>
+<p>A fixed slate of eight blocks, identical for every brand, every month. This is deliberately the <em>same content</em> as the Mason Cruz report — nothing added.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Block</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Header KPIs</td>
+<td>Styles, units, rentals, sold, purchase rate, feedback count, ratings — each stated for period, rolling-90 and lifetime</td>
+<td><code>mart_brand_*_period</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Executive summary</td>
+<td>150–200 words</td>
+<td>LLM, from blocks 3–8 payload</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Subcategory performance</td>
+<td>Brand rate vs Taelor benchmark, delta, peer cohort attribute profile</td>
+<td><code>mart_brand_subcategory_period</code> + <code>mart_taelor_benchmark_period</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Style tables</td>
+<td>Top styles by rentals; top by purchase rate; conversion watchlist</td>
+<td><code>mart_brand_style_period</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Attribute performance</td>
+<td>Colour, fabric, fit, season — rentals, sold, rate, rating, <strong>plus coverage %</strong></td>
+<td><code>mart_brand_attribute_period</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td>Customer profile</td>
+<td>Demographics, style-segment mix, behavioural segment index</td>
+<td><code>mart_brand_customer_profile</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Customer voice</td>
+<td>Corroborated themes only (≥2 mentions), plus issue-report counts</td>
+<td><code>fct_feedback</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Recommendations</td>
+<td>One line per subcategory, from a fixed decision table</td>
+<td>Decision table, <strong>no LLM</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="three-window-metric-contract">Three-window metric contract</h3>
+<p>Every figure is published in three windows so the report is meaningfully different month to month, which lifetime-only metrics never are:</p>
+<ul>
+<li><strong>Period</strong> — the last calendar month. What changed.</li>
+<li><strong>Rolling 90 days</strong> — the analytical window for anything at cell level. This is the denominator for all N-gates.</li>
+<li><strong>Lifetime</strong> — context and cumulative position.</li>
+</ul>
+<p>At Mason Cruz's volume (2,033 lifetime rentals) this matters concretely: assuming roughly two years on the platform, that is ~20 rentals a week, ~85 a month, ~250 a quarter. <em>(The tenure assumption is inferred — it is not stated in the report and should be checked against the actual onboarding date before this is presented.)</em> A weekly report cannot support a single subcategory-level cell. Monthly cadence over a rolling-90 window is the smallest grain the data actually supports.</p>
+<h3 id="n-gates">N-gates</h3>
+<p>Applied at payload build. A blocked cell is <em>suppressed with a reason code</em>, never printed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Cell type</th>
+<th>Minimum (rolling 90d)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Style row published</td>
+<td>25 rentals</td>
+</tr>
+<tr>
+<td>Subcategory row published</td>
+<td>40 rentals</td>
+</tr>
+<tr>
+<td>Attribute row published</td>
+<td>40 rentals</td>
+</tr>
+<tr>
+<td>Benchmark delta stated as a claim</td>
+<td>40 rentals</td>
+</tr>
+<tr>
+<td>Segment index published</td>
+<td>30 customers</td>
+</tr>
+<tr>
+<td>Customer-voice theme published</td>
+<td>2 corroborating mentions</td>
+</tr>
+<tr>
+<td><strong>Brand eligible for a paid report</strong></td>
+<td>200 lifetime rentals AND 8 styles</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Worked example — Mason Cruz under these gates:</strong> Casual Pants (10 rentals) suppressed entirely; Jackets (25 rentals, 1 sale) shown as a value but the −5.9 pt delta is not stated as a claim; Hoodie, Shorts, Polos, T-Shirts, Shackets and Casual Button Ups all publish normally. Defect #8 disappears without anyone reviewing anything.</p>
+<h3 id="evidence-tiers">Evidence tiers</h3>
+<p>The Mason Cruz report already distinguishes epistemic status informally and does it well. V1 makes it a template property rather than a model choice. Each narration template is <strong>locked to a tier</strong> — the LLM cannot upgrade a Directional finding into an assertion because the template it is handed contains no assertive language.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Meaning</th>
+<th>Permitted register</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Observed</strong></td>
+<td>Directly measured, above N-gate</td>
+<td>"Shorts converted at 12.9%."</td>
+</tr>
+<tr>
+<td><strong>Corroborated</strong></td>
+<td>≥2 independent supporting signals</td>
+<td>"Multiple comments describe comfort and repeat wear."</td>
+</tr>
+<tr>
+<td><strong>Inferred</strong></td>
+<td>Pattern-derived, not measured</td>
+<td>"This suggests — not an external market fact — that …"</td>
+</tr>
+<tr>
+<td><strong>Directional</strong></td>
+<td>Below N-gate but shown for completeness</td>
+<td>"Directional only; volume is insufficient for a conclusion."</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="recommendation-decision-table-block-8">Recommendation decision table (block 8)</h3>
+<p>No LLM involvement. Pure lookup on two axes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Above benchmark</th>
+<th>Below benchmark</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>High rental reach</strong></td>
+<td>Buy deeper; set earlier reorder triggers</td>
+<td>Focus new development; conversion is the constraint, not demand</td>
+</tr>
+<tr>
+<td><strong>Low rental reach</strong></td>
+<td>Extend the platform; test adjacent variants</td>
+<td>Hold; keep development selective</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reach is defined as the brand's own rental-volume quartile within its assortment. This reproduces the Mason Cruz assortment table exactly, deterministically.</p>
+<hr/>
+<h2 id="6-governance-mechanics">6. Governance mechanics</h2>
+<h3 id="61-metric-dictionary">6.1 Metric dictionary</h3>
+<p>A single YAML file, version-controlled, versioned as <code>metrics_v1.0</code>, with the version stamped in every report footer. Each metric declares: name, numerator, denominator, grain, filters, permitted rollups.</p>
+<p>Two rules that between them prevent defects 1, 4 and 6:</p>
+<ul>
+<li><strong>Rate metrics are never averaged.</strong> <code>purchase_rate</code> at subcategory level is always <code>SUM(sold) / SUM(rentals)</code>, never the mean of style-level rates.</li>
+<li><strong>One population definition.</strong> A single <code>dim_brand_customer_exposure</code> table defines "a rental customer of brand X". Every breakout — age, persona, geography — draws from it. Three different customer counts in one appendix becomes impossible.</li>
+</ul>
+<h3 id="62-taxonomy">6.2 Taxonomy</h3>
+<p>Taelor owns a closed, versioned vocabulary. Brand-supplied values are <em>mapped into</em> it via a <code>brand_value → taelor_value</code> table, never used raw.</p>
+<ul>
+<li><strong>V1 attributes:</strong> subcategory, fabric, colour family, fit, season/weather. These already exist in the data. Silhouette, pattern, formality and occasion are v2.</li>
+<li><strong>Single-parent hierarchy, enforced.</strong> <code>dim_style.subcategory</code> holds exactly one value; category is <em>derived</em> from subcategory via a mapping table and never assigned independently. A dbt uniqueness test fails the build if a style resolves to two categories. <strong>This one test makes defect #1 impossible.</strong></li>
+<li><strong>Assignment:</strong> brand submits at onboarding → classifier fills gaps from description and image → low-confidence items to a human queue. Confidence score stored per tag.</li>
+<li><strong>No silent nulls.</strong> Every dimension breakout publishes coverage % and an explicit "Unclassified" row. If Fit coverage is 91%, the report says 91% and shows the missing 188 rentals. Defect #7 becomes a disclosure instead of a credibility risk.</li>
+</ul>
+<p>The Hoodie-vs-Sweatshirt question is a half-day decision with merchandising in Phase 0. It is not analytically hard, but it must be made once and written down — it materially changes a brand's headline result, since the Hoodie benchmark (11.8%) and Sweatshirt benchmark (7.8%) differ by 4 points.</p>
+<h3 id="63-reconciliation-tests">6.3 Reconciliation tests</h3>
+<p>These are the heart of the governance and the cheapest insurance in the plan. All are dbt tests that fail the build.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Defect it prevents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>style → subcategory</code> is unique; <code>subcategory → category</code> is unique</td>
+<td>#1</td>
+</tr>
+<tr>
+<td>Σ subcategory rentals = brand total rentals</td>
+<td>#1, #7</td>
+</tr>
+<tr>
+<td>Σ attribute rentals + unclassified = brand total rentals</td>
+<td>#7</td>
+</tr>
+<tr>
+<td>Distinct customers in every breakout = brand customer count</td>
+<td>#4</td>
+</tr>
+<tr>
+<td><code>buyers ≤ customers</code> on every persona row</td>
+<td>#5</td>
+</tr>
+<tr>
+<td>Every published metric exists in the metric dictionary</td>
+<td>#6</td>
+</tr>
+<tr>
+<td>Coverage % ≥ threshold per attribute, else flagged not dropped</td>
+<td>#7</td>
+</tr>
+<tr>
+<td>Header KPI values are drawn from the same payload keys as body tables</td>
+<td>#2, #3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="64-reproducibility">6.4 Reproducibility</h3>
+<p>Every report run stores its payload JSON alongside <code>metrics_version</code>, <code>taxonomy_version</code>, <code>segment_version</code>, <code>template_version</code> and the git SHA. Re-running a stored payload produces a byte-identical report. This is the difference between a report and a <em>certified</em> report, and it is what allows a brand to query a figure from four months ago and get a defensible answer.</p>
+<h3 id="65-qa-gate">6.5 QA gate</h3>
+<p>One person reviews <strong>one page per run</strong>, not 100 reports. The auto-generated QA sheet lists:</p>
+<ul>
+<li>every reconciliation test result (pass/fail)</li>
+<li>attribute coverage % per brand, flagged below threshold</li>
+<li>suppressed blocks and their reason codes</li>
+<li>narration validator retries and fallbacks</li>
+<li>month-over-month diff on headline KPIs, flagged where movement exceeds a band</li>
+</ul>
+<p>Sign-off, publish. Estimated 30 minutes per monthly cycle across all brands.</p>
+<hr/>
+<h2 id="7-the-llm-boundary">7. The LLM boundary</h2>
+<p>The single most important control in the plan.</p>
+<p><strong>Mechanism:</strong></p>
+<ol>
+<li>The LLM receives a payload subset per block. It never sees row-level data and never queries the warehouse.</li>
+<li>It is instructed to write prose using <strong>placeholder tokens only</strong> — <code>{{shorts.purchase_rate}}</code>, <code>{{shorts.delta_pts}}</code> — never literal digits.</li>
+<li>A validator <strong>hard-fails the run</strong> if the output contains any bare numeral outside a token, or references a token absent from the payload. Not a warning — a blocked publish.</li>
+<li>The renderer substitutes values from the same payload that populates the tables.</li>
+<li>On validator failure: one retry, then fall back to a static template sentence. <strong>The report never blocks on the LLM.</strong></li>
+</ol>
+<p>This eliminates defects 2 and 3 by construction. It also eliminates defect 8 for free — if the payload only contains N-gate-passing values, there is nothing for the model to say about Casual Pants.</p>
+<p><strong>The honest trade-off:</strong> narration-only means the interestingness of the report is a property of the payload, not of the model. If the blocks are dull, the report is dull, and the LLM cannot rescue it. For a signed artefact a brand pays for, that is the correct trade. Where the constraint should be relaxed later is the self-service portal — ephemeral, interactive, lower stakes — where the model may select and query through a governed metric API over the same semantic layer.</p>
+<hr/>
+<h2 id="8-segmentation-rules-vs-ml">8. Segmentation: rules vs. ML</h2>
+<p>Foundational, but explicitly <strong>not the centrepiece of v1</strong>. Segments are a company-level asset computed once on the full subscriber base; brand reports only <em>index</em> against it (<code>brand share ÷ base share × 100</code>) and never re-cluster.</p>
+<p>Given roughly one data scientist, the recommendation is to <strong>use clustering once as a discovery exercise, then ship rules rather than a model</strong>: run the clustering properly, translate the resulting clusters into an explicit decision list over quiz answers and behavioural thresholds (fitted to reproduce cluster assignment at ~85–90% agreement), and deploy that as a versioned SQL view.</p>
+<h3 id="pros-and-cons">Pros and cons</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Rules-based (recommended)</th>
+<th>ML clustering (K-Means / K-Medoids)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Build cost</strong></td>
+<td>Clustering discovery once (~3–4 wks), then ~1 wk to translate to rules</td>
+<td>Similar initial build</td>
+</tr>
+<tr>
+<td><strong>Ongoing maintenance</strong></td>
+<td>Annual rules review, ~half a day</td>
+<td>Retraining, drift monitoring, stability re-validation — a standing commitment</td>
+</tr>
+<tr>
+<td><strong>Re-scoring cost</strong></td>
+<td>Free. It is a SQL view; runs nightly at zero marginal cost</td>
+<td>Requires model artefact, environment, pinned library versions</td>
+</tr>
+<tr>
+<td><strong>Reproducibility</strong></td>
+<td>Guaranteed by construction</td>
+<td>Requires storing model artefacts and random seeds</td>
+</tr>
+<tr>
+<td><strong>Explainability to brands</strong></td>
+<td>"Work occasion ≥60% and low style risk" — actionable</td>
+<td>"Cluster 3" — not actionable</td>
+</tr>
+<tr>
+<td><strong>Debuggable by a non-DS</strong></td>
+<td>Yes. An analyst reads four conditions</td>
+<td>No</td>
+</tr>
+<tr>
+<td><strong>Bus factor</strong></td>
+<td>Low risk; rules survive the author leaving</td>
+<td>High risk with one DS</td>
+</tr>
+<tr>
+<td><strong>Adaptivity to a shifting base</strong></td>
+<td>Poor — needs manual review</td>
+<td>Good — adapts automatically</td>
+</tr>
+<tr>
+<td><strong>Boundary cases</strong></td>
+<td>Assigned somewhat arbitrarily at thresholds</td>
+<td>Handled more gracefully</td>
+</tr>
+<tr>
+<td><strong>Statistical rigour</strong></td>
+<td>Lower; rules approximate the true structure</td>
+<td>Higher</td>
+</tr>
+<tr>
+<td><strong>Sales narrative</strong></td>
+<td>"Transparent, explainable segments"</td>
+<td>"Proprietary ML model"</td>
+</tr>
+</tbody>
+</table></div>
+<p>The defensibility argument in the existing strategy deck is real, but it lives in the <strong>data asset</strong> — behavioural rental outcomes no competitor has — not in the clustering algorithm, which is commodity. Rules lose nothing that Taelor is actually selling.</p>
+<h3 id="governance">Governance</h3>
+<ul>
+<li>Fit once; <strong>annual</strong> rules review; <strong>semi-annual</strong> re-score (free, since it is a view).</li>
+<li>Membership stored as SCD-2 with <code>segment_version</code>, <code>valid_from</code>, <code>valid_to</code> — this is what makes a July report reproducible in December.</li>
+<li><strong>Point-in-time attribution, labelled.</strong> Period metrics use the customer's segment <em>at rental time</em>; audience profiles use <em>current</em> segment. These give different answers and the report must say which is which.</li>
+<li>Segment names are a published, frozen artefact. Renaming "Confidence Builder" mid-year is a breaking change, not a copy edit — brands build creative around these labels.</li>
+<li>Empty segments are suppressed with a coverage note, never printed as 0%. Fixes defect #9.</li>
+<li>Body-type clusters are a <strong>separate, orthogonal</strong> scheme (a customer is both a "Busy Professional" and an "Athletic Build"). Deferred to v2, and rules there can borrow established menswear body-type frameworks rather than inventing a taxonomy.</li>
+</ul>
+<hr/>
+<h2 id="9-phased-build-plan">9. Phased build plan</h2>
+<h3 id="phase-0-freeze-2-weeks">Phase 0 · Freeze (2 weeks)</h3>
+<p>Nothing is built. Decisions are made and written down.</p>
+<ul>
+<li>Reconcile the Mason Cruz report end to end; catalogue every metric that appears and every place it is computed. Output: a metric inventory.</li>
+<li>Agree canonical definitions for the ~15 metrics in the report. Output: <code>metrics_v1.0</code> YAML.</li>
+<li>Agree the subcategory hierarchy with merchandising — including Hoodie vs. Sweatshirts. Output: <code>taxonomy_v1.0</code> vocabulary list.</li>
+<li>Freeze the eight-block report slate as a one-page spec.</li>
+<li>Define the "buy rate" metric that currently has no derivation, or remove it.</li>
+</ul>
+<p><strong>Exit criteria:</strong> a signed one-page metric dictionary and taxonomy vocabulary. No code.</p>
+<h3 id="phase-1-certified-mart-5-weeks">Phase 1 · Certified mart (5 weeks)</h3>
+<ul>
+<li>Build L1 staging and L2 conformed core in dbt: <code>dim_style</code>, <code>dim_brand</code>, <code>dim_customer</code>, <code>fct_rental</code>, <code>fct_sale</code>, <code>fct_feedback</code>.</li>
+<li>Build L3 certified marts: <code>mart_brand_style_period</code>, <code>mart_brand_subcategory_period</code>, <code>mart_brand_attribute_period</code>, <code>mart_taelor_benchmark_period</code>, <code>mart_brand_customer_profile</code>.</li>
+<li>Implement the full reconciliation test suite from §6.3.</li>
+<li>Backfill taxonomy across the catalogue: classifier pass, then human adjudication of low-confidence items. <strong>This is the long pole and the most tedious work in the plan — under-resourcing it fails everything downstream.</strong></li>
+</ul>
+<p><strong>Exit criteria:</strong> the Mason Cruz July report is reproduced from the mart, and all ten defects in §2 are provably absent.</p>
+<h3 id="phase-2-deterministic-renderer-4-weeks">Phase 2 · Deterministic renderer (4 weeks)</h3>
+<ul>
+<li>Payload builder: one signed JSON per brand per period, with N and coverage attached to every value.</li>
+<li>N-gates applied at build; suppressed blocks carry reason codes.</li>
+<li>Recommendation decision table (§5) implemented as a lookup.</li>
+<li>Jinja HTML template → PDF via headless rendering. <strong>HTML-first</strong>, because it costs nothing now and paves the path to the portal later.</li>
+<li>Output at this stage is a complete report with <strong>no prose</strong> — tables and structure only.</li>
+</ul>
+<p><strong>Exit criteria:</strong> one command produces reports for all eligible brands. This output is already shippable, and is what the free tier ships permanently.</p>
+<h3 id="phase-3-narration-layer-3-weeks">Phase 3 · Narration layer (3 weeks)</h3>
+<ul>
+<li>Narration templates per block, tier-locked (§5).</li>
+<li>LLM call per block against the payload subset, placeholder tokens only.</li>
+<li>Validator: reject any bare numeral; reject unknown tokens; reject superlatives not backed by a payload flag.</li>
+<li>Retry-once, then static fallback.</li>
+</ul>
+<p><strong>Exit criteria:</strong> a 20-report sample with zero numeric defects and a human read-through for tone.</p>
+<h3 id="phase-4-segmentation-4-weeks">Phase 4 · Segmentation (4 weeks)</h3>
+<ul>
+<li>Clustering discovery on the full subscriber base.</li>
+<li>Translation to a rule set; deployment as a versioned SQL view with SCD-2 membership.</li>
+<li>Backfill segment IDs onto rentals; light up block 6 segment indexing.</li>
+</ul>
+<p><strong>Exit criteria:</strong> segment mix appears in the report for all brands above the 30-customer gate.</p>
+<h3 id="phase-5-operate-and-commercialize-ongoing">Phase 5 · Operate and commercialize (ongoing)</h3>
+<ul>
+<li>Monthly run → QA sheet → sign-off → distribute.</li>
+<li>Convert anchor brands from free to paid.</li>
+<li>Begin the v2 backlog (§11).</li>
+</ul>
+<hr/>
+<h2 id="10-effort-resourcing-and-running-cost">10. Effort, resourcing and running cost</h2>
+<p>Estimates assume one data scientist with occasional engineering help. Confidence is moderate — the taxonomy backfill is the largest source of variance and could run 50% over.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>DS hours</th>
+<th>Elapsed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 · Freeze</td>
+<td>~60</td>
+<td>2 wks</td>
+</tr>
+<tr>
+<td>1 · Certified mart</td>
+<td>~180</td>
+<td>5 wks</td>
+</tr>
+<tr>
+<td>2 · Renderer</td>
+<td>~120</td>
+<td>4 wks</td>
+</tr>
+<tr>
+<td>3 · Narration</td>
+<td>~80</td>
+<td>3 wks</td>
+</tr>
+<tr>
+<td>4 · Segmentation</td>
+<td>~120</td>
+<td>4 wks</td>
+</tr>
+<tr>
+<td><strong>Total to full v1</strong></td>
+<td><strong>~560 hrs</strong></td>
+<td><strong>~18 wks</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>At ~80% allocation for one person, expect <strong>five months elapsed</strong>. Phases 2 and 3 can overlap slightly; Phase 4 can be deferred without blocking launch.</p>
+<p><strong>Ongoing operating cost:</strong> ~8–12 hours per month (QA, exceptions, taxonomy adjudication for new styles), plus LLM API costs of roughly $1–2 per report — trivial at 100 brands.</p>
+<p><strong>A note on sequencing:</strong> Phase 2 output is saleable on its own. If the timeline compresses, ship after Phase 2 with tables and no prose. A correct report with no narrative is a better product than an eloquent one that does not reconcile.</p>
+<hr/>
+<h2 id="11-commercial-packaging">11. Commercial packaging</h2>
+<p>Deliberately simple for v1. Two tiers, not three.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Contents</th>
+<th>Cadence</th>
+<th>Price</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Free</strong></td>
+<td>Blocks 1, 3 (own numbers only), 4</td>
+<td>Quarterly</td>
+<td>$0</td>
+</tr>
+<tr>
+<td><strong>Partner</strong></td>
+<td>All eight blocks, including Taelor benchmarks, peer cohort profiles, segment mix and narration</td>
+<td>Monthly</td>
+<td><strong>$3,600/yr</strong> ($300/mo)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Benchmarks and narration are the paywall. They are also the two things a brand genuinely cannot get anywhere else.</p>
+<p><strong>The uncomfortable commercial reality to plan around:</strong> the eligibility gate (200 lifetime rentals, 8 styles) will exclude a meaningful share of the 100+ partners. Mason Cruz, at 2,033 rentals and 28 styles, is comfortably above it. Many smaller partners will not be. Plan for <strong>30–50 reportable brands, not 100.</strong> At 40 paying brands, that is ~$144K ARR — a real business, but sized honestly.</p>
+<p>Three-tier pricing, a premium fit-intelligence tier, and the self-service portal are all v2 conversations that become easier once the base product is trusted.</p>
+<hr/>
+<h2 id="12-explicitly-deferred">12. Explicitly deferred</h2>
+<p>Named here so nothing is lost, and so v1 scope stays defended. Each is a strict addition to the fixed slate — nothing built in v1 gets thrown away.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Deferred item</th>
+<th>Why not now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Insight ranking engine, novelty weighting, hysteresis</td>
+<td>Fixed slate first. Add once monthly reports exist and the repetition problem is observed rather than assumed</td>
+</tr>
+<tr>
+<td>Tunable YAML rule library with severity scoring</td>
+<td>Over-engineered for a fixed slate</td>
+</tr>
+<tr>
+<td>Fit intelligence / SKU fit matrix by body cluster</td>
+<td>Highest-moat product, but needs the taxonomy and return-reason data to exist first</td>
+</tr>
+<tr>
+<td>Style attribute trend trajectory (Mann-Kendall)</td>
+<td>Requires several periods of governed history before a trend is meaningful</td>
+</tr>
+<tr>
+<td>Self-service AI portal</td>
+<td>Delivery layer, not a data layer. Needs a separate engineering resource</td>
+</tr>
+<tr>
+<td>Synthetic consumer panel</td>
+<td>Needs 40–50K subscribers. Correctly deferred in the existing strategy</td>
+</tr>
+<tr>
+<td>Silhouette / pattern / formality / occasion attributes</td>
+<td>Taxonomy v2</td>
+</tr>
+<tr>
+<td>Cross-brand segment migration analysis</td>
+<td>Needs multiple periods of SCD-2 history</td>
+</tr>
+</tbody>
+</table></div>
+<hr/>
+<h2 id="13-risks">13. Risks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Severity</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Taxonomy backfill overruns.</strong> It is the least interesting work in the plan and the easiest to under-resource, yet everything depends on it</td>
+<td>High</td>
+<td>Timebox to Phase 1; accept 90% coverage with an explicit "Unclassified" bucket rather than chasing 100%</td>
+</tr>
+<tr>
+<td><strong>Too few brands clear the eligibility gate</strong>, undermining the business case</td>
+<td>High</td>
+<td>Validate brand-level volumes in Phase 0, before building. This is a two-hour query and it should be run first</td>
+</tr>
+<tr>
+<td><strong>Single-person bus factor.</strong> One DS owns the mart, the taxonomy, the rules and the renderer</td>
+<td>High</td>
+<td>Rules over models; everything in git; the QA sheet is readable by a non-DS</td>
+</tr>
+<tr>
+<td><strong>Brands notice the numbers changed</strong> between the old AI reports and the governed ones</td>
+<td>Medium</td>
+<td>Expected and defensible. Issue one restated baseline report per brand at launch, with a short methodology note</td>
+</tr>
+<tr>
+<td><strong>Fixed slate feels repetitive</strong> by month four</td>
+<td>Medium</td>
+<td>Accepted for v1. The three-window contract gives month-to-month movement; ranking and novelty are the v2 answer</td>
+</tr>
+<tr>
+<td><strong>Rules-based segments drift</strong> as the subscriber base shifts</td>
+<td>Low</td>
+<td>Annual review; drift is slow at 10–20K subscribers</td>
+</tr>
+<tr>
+<td><strong>LLM validator too strict</strong>, blocking reports</td>
+<td>Low</td>
+<td>Retry-once then static fallback; the report never blocks on the model</td>
+</tr>
+</tbody>
+</table></div>
+<hr/>
+<h2 id="14-the-one-line-version">14. The one-line version</h2>
+<p>Taelor already knows what to say to its brands. What it does not yet have is a way to say the same thing twice. Build the certified layer, take the arithmetic away from the model, ship a fixed slate that reconciles — and only then make it clever.</p>
+</main>
+</div>
+</body>
+</html>
